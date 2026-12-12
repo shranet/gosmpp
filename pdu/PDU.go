@@ -199,10 +199,6 @@ func ParseWithLogger(r io.Reader, logger data.SmsboxLogger) (pdu PDU, err error)
 		}
 	}
 
-	if logger != nil {
-		logger.Info(fmt.Sprintf("SMPP body: command id=%s, sequence number=%d, hex=%s", commandIdName, header.SequenceNumber, hex.EncodeToString(bodyBytes)), logExtra)
-	}
-
 	// try to create pdu
 	if pdu, err = CreatePDUFromCmdID(header.CommandID); err == nil {
 		buf := NewBuffer(make([]byte, 0, header.CommandLength))
@@ -211,6 +207,23 @@ func ParseWithLogger(r io.Reader, logger data.SmsboxLogger) (pdu PDU, err error)
 			_, _ = buf.Write(bodyBytes)
 		}
 		err = pdu.Unmarshal(buf)
+	}
+
+	if logger != nil {
+		// body_hex da SMS matni va raqamlar bor (slens da yashirin); tahlil
+		// qilingan maydonlar va TLV - alohida (logFields).
+		args := []interface{}{logExtra,
+			"pdu_command_id", commandIdName,
+			"pdu_command_status", fmt.Sprintf("%d", header.CommandStatus),
+			"pdu_sequence_number", fmt.Sprintf("%d", header.SequenceNumber),
+			"body_hex", hex.EncodeToString(bodyBytes),
+		}
+		if err != nil {
+			args = append(args, "error", err.Error())
+		} else {
+			args = append(args, logFields(pdu)...)
+		}
+		logger.Info(fmt.Sprintf("SMPP body: command id=%s, sequence number=%d", commandIdName, header.SequenceNumber), args...)
 	}
 
 	return
