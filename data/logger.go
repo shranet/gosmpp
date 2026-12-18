@@ -6,5 +6,4 @@ type SmsboxLogger interface {
 	Error(message string, v ...interface{})
 	Debug(message string, v ...interface{})
 	Printf(format string, v ...interface{})
-	LevelPrintLn(level string, message string, v ...interface{})
 }
